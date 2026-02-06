@@ -57,6 +57,17 @@ export async function registerRoutes(
     }
   });
 
+  app.post(api.tasks.reorder.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const input = api.tasks.reorder.input.parse(req.body);
+      await storage.reorderTasks(userId, input);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ message: "Invalid reorder request" });
+    }
+  });
+
   app.delete(api.tasks.delete.path, isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -107,6 +118,17 @@ export async function registerRoutes(
         });
       }
       res.status(404).json({ message: "Note not found" });
+    }
+  });
+
+  app.post(api.notes.reorder.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const input = api.notes.reorder.input.parse(req.body);
+      await storage.reorderNotes(userId, input);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(400).json({ message: "Invalid reorder request" });
     }
   });
 

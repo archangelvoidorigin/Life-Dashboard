@@ -41,6 +41,14 @@ export const api = {
         404: errorSchemas.notFound,
       },
     },
+    reorder: {
+      method: 'POST' as const,
+      path: '/api/tasks/reorder',
+      input: z.array(z.object({ id: z.number(), order: z.number() })),
+      responses: {
+        200: z.object({ success: z.boolean() }),
+      },
+    },
     delete: {
       method: 'DELETE' as const,
       path: '/api/tasks/:id',
@@ -74,6 +82,14 @@ export const api = {
       responses: {
         200: z.custom<typeof notes.$inferSelect>(),
         404: errorSchemas.notFound,
+      },
+    },
+    reorder: {
+      method: 'POST' as const,
+      path: '/api/notes/reorder',
+      input: z.array(z.object({ id: z.number(), order: z.number() })),
+      responses: {
+        200: z.object({ success: z.boolean() }),
       },
     },
     delete: {

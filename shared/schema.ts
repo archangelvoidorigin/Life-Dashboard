@@ -13,6 +13,7 @@ export const tasks = pgTable("tasks", {
   type: text("type").notNull(), // 'daily' or 'goal'
   priority: text("priority").default("medium"), // 'low', 'medium', 'high'
   dueDate: timestamp("due_date"),
+  order: integer("order").default(0), // For drag and drop
   userId: text("user_id").notNull(), // References users.id (which is a string/uuid)
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -23,6 +24,7 @@ export const notes = pgTable("notes", {
   content: text("content").notNull(),
   type: text("type").notNull(), // 'general' or 'learning'
   tags: text("tags").array(),
+  order: integer("order").default(0), // For drag and drop
   userId: text("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -31,7 +33,7 @@ export const notes = pgTable("notes", {
 export const insertTaskSchema = createInsertSchema(tasks).omit({ 
   id: true, 
   createdAt: true,
-  userId: true // handled on backend
+  userId: true 
 });
 
 export const insertNoteSchema = createInsertSchema(notes).omit({ 
@@ -50,3 +52,5 @@ export type CreateTaskRequest = InsertTask;
 export type UpdateTaskRequest = Partial<InsertTask>;
 export type CreateNoteRequest = InsertNote;
 export type UpdateNoteRequest = Partial<InsertNote>;
+
+export type ReorderRequest = { id: number; order: number }[];

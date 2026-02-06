@@ -3,9 +3,9 @@ import {
   tasks, notes, users,
   type Task, type InsertTask, type UpdateTaskRequest,
   type Note, type InsertNote, type UpdateNoteRequest,
-  type User, type UpsertUser
+  type User, type UpsertUser, type ReorderRequest
 } from "@shared/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, asc } from "drizzle-orm";
 import { authStorage, type IAuthStorage } from "./replit_integrations/auth/storage";
 
 export interface IStorage extends IAuthStorage {
@@ -13,6 +13,7 @@ export interface IStorage extends IAuthStorage {
   getUserTasks(userId: string): Promise<Task[]>;
   createTask(userId: string, task: InsertTask): Promise<Task>;
   updateTask(userId: string, id: number, updates: UpdateTaskRequest): Promise<Task>;
+  reorderTasks(userId: string, reorder: ReorderRequest): Promise<void>;
   deleteTask(userId: string, id: number): Promise<void>;
   getTask(userId: string, id: number): Promise<Task | undefined>;
 
@@ -20,18 +21,18 @@ export interface IStorage extends IAuthStorage {
   getUserNotes(userId: string): Promise<Note[]>;
   createNote(userId: string, note: InsertNote): Promise<Note>;
   updateNote(userId: string, id: number, updates: UpdateNoteRequest): Promise<Note>;
+  reorderNotes(userId: string, reorder: ReorderRequest): Promise<void>;
   deleteNote(userId: string, id: number): Promise<void>;
   getNote(userId: string, id: number): Promise<Note | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
-  // Re-export auth storage methods
   getUser = authStorage.getUser;
   upsertUser = authStorage.upsertUser;
 
   // Tasks
   async getUserTasks(userId: string): Promise<Task[]> {
-    return await db.select().from(tasks).where(eq(tasks.userId, userId));
+    return await db.select().from(tasks).where(eq(tasks.userId, userId)).orderBy(asc(tasks.order));
   }
 
   async createTask(userId: string, task: InsertTask): Promise<Task> {
@@ -53,6 +54,17 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async reorderTasks(userId: string, reorder: ReorderRequest): Promise<void> {
+    await db.transaction(async (tx) => {
+      for (const item of reorder) {
+        await tx
+          .update(tasks)
+          .set({ order: item.order })
+          .where(and(eq(tasks.id, item.id), eq(tasks.userId, userId)));
+      }
+    });
+  }
+
   async deleteTask(userId: string, id: number): Promise<void> {
     await db
       .delete(tasks)
@@ -69,7 +81,7 @@ export class DatabaseStorage implements IStorage {
 
   // Notes
   async getUserNotes(userId: string): Promise<Note[]> {
-    return await db.select().from(notes).where(eq(notes.userId, userId));
+    return await db.select().from(notes).where(eq(notes.userId, userId)).orderBy(asc(notes.order));
   }
 
   async createNote(userId: string, note: InsertNote): Promise<Note> {
@@ -89,6 +101,17 @@ export class DatabaseStorage implements IStorage {
       
     if (!updated) throw new Error("Note not found or unauthorized");
     return updated;
+  }
+
+  async reorderNotes(userId: string, reorder: ReorderRequest): Promise<void> {
+    await db.transaction(async (tx) => {
+      for (const item of reorder) {
+        await tx
+          .update(notes)
+          .set({ order: item.order })
+          .where(and(eq(notes.id, item.id), eq(notes.userId, userId)));
+      }
+    });
   }
 
   async deleteNote(userId: string, id: number): Promise<void> {
