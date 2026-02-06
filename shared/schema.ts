@@ -13,8 +13,8 @@ export const tasks = pgTable("tasks", {
   type: text("type").notNull(), // 'daily' or 'goal'
   priority: text("priority").default("medium"), // 'low', 'medium', 'high'
   dueDate: timestamp("due_date"),
-  order: integer("order").default(0), // For drag and drop
-  userId: text("user_id").notNull(), // References users.id (which is a string/uuid)
+  order: integer("order").default(0),
+  userId: text("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -24,9 +24,15 @@ export const notes = pgTable("notes", {
   content: text("content").notNull(),
   type: text("type").notNull(), // 'general' or 'learning'
   tags: text("tags").array(),
-  order: integer("order").default(0), // For drag and drop
+  order: integer("order").default(0),
   userId: text("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const userPreferences = pgTable("user_preferences", {
+  userId: text("user_id").primaryKey(),
+  visibleTabs: text("visible_tabs").array().default(['home', 'tasks', 'notes', 'learning']),
+  updatedAt: timestamp("updated_at").defaultNow(),
 });
 
 // Schemas
@@ -42,15 +48,19 @@ export const insertNoteSchema = createInsertSchema(notes).omit({
   userId: true 
 });
 
+export const insertUserPreferencesSchema = createInsertSchema(userPreferences);
+
 // Types
 export type Task = typeof tasks.$inferSelect;
 export type InsertTask = z.infer<typeof insertTaskSchema>;
 export type Note = typeof notes.$inferSelect;
 export type InsertNote = z.infer<typeof insertNoteSchema>;
+export type UserPreferences = typeof userPreferences.$inferSelect;
 
 export type CreateTaskRequest = InsertTask;
 export type UpdateTaskRequest = Partial<InsertTask>;
 export type CreateNoteRequest = InsertNote;
 export type UpdateNoteRequest = Partial<InsertNote>;
+export type UpdateUserPreferencesRequest = { visibleTabs: string[] };
 
 export type ReorderRequest = { id: number; order: number }[];

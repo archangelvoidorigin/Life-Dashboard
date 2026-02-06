@@ -15,6 +15,24 @@ export async function registerRoutes(
 
   // Protected API Routes
   
+  // PREFERENCES
+  app.get(api.preferences.get.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const prefs = await storage.getUserPreferences(userId);
+    res.json(prefs);
+  });
+
+  app.patch(api.preferences.update.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const input = api.preferences.update.input.parse(req.body);
+      const prefs = await storage.updateUserPreferences(userId, input);
+      res.json(prefs);
+    } catch (err) {
+      res.status(400).json({ message: "Invalid preferences" });
+    }
+  });
+
   // TASKS
   app.get(api.tasks.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

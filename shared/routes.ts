@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertTaskSchema, insertNoteSchema, tasks, notes } from './schema';
+import { insertTaskSchema, insertNoteSchema, tasks, notes, userPreferences } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -98,6 +98,23 @@ export const api = {
       responses: {
         204: z.void(),
         404: errorSchemas.notFound,
+      },
+    },
+  },
+  preferences: {
+    get: {
+      method: 'GET' as const,
+      path: '/api/preferences',
+      responses: {
+        200: z.custom<typeof userPreferences.$inferSelect>(),
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/preferences',
+      input: z.object({ visibleTabs: z.array(z.string()) }),
+      responses: {
+        200: z.custom<typeof userPreferences.$inferSelect>(),
       },
     },
   }

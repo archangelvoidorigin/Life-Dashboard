@@ -1,9 +1,10 @@
 import { db } from "./db";
 import {
-  tasks, notes, users,
+  tasks, notes, users, userPreferences,
   type Task, type InsertTask, type UpdateTaskRequest,
   type Note, type InsertNote, type UpdateNoteRequest,
-  type User, type UpsertUser, type ReorderRequest
+  type User, type UpsertUser, type ReorderRequest,
+  type UserPreferences, type UpdateUserPreferencesRequest
 } from "@shared/schema";
 import { eq, and, asc } from "drizzle-orm";
 import { authStorage, type IAuthStorage } from "./replit_integrations/auth/storage";
@@ -24,6 +25,10 @@ export interface IStorage extends IAuthStorage {
   reorderNotes(userId: string, reorder: ReorderRequest): Promise<void>;
   deleteNote(userId: string, id: number): Promise<void>;
   getNote(userId: string, id: number): Promise<Note | undefined>;
+
+  // Preferences
+  getUserPreferences(userId: string): Promise<UserPreferences>;
+  updateUserPreferences(userId: string, updates: UpdateUserPreferencesRequest): Promise<UserPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -126,6 +131,30 @@ export class DatabaseStorage implements IStorage {
       .from(notes)
       .where(and(eq(notes.id, id), eq(notes.userId, userId)));
     return note;
+  }
+
+  // Preferences
+  async getUserPreferences(userId: string): Promise<UserPreferences> {
+    const [prefs] = await db.select().from(userPreferences).where(eq(userPreferences.userId, userId));
+    if (!prefs) {
+      const [newPrefs] = await db.insert(userPreferences).values({ userId }).returning();
+      return newPrefs;
+    }
+    return prefs;
+  }
+
+  async updateUserPreferences(userId: string, updates: UpdateUserPreferencesRequest): Promise<UserPreferences> {
+    const [updated] = await db
+      .update(userPreferences)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(userPreferences.userId, userId))
+      .returning();
+    
+    if (!updated) {
+      const [newPrefs] = await db.insert(userPreferences).values({ userId, ...updates }).returning();
+      return newPrefs;
+    }
+    return updated;
   }
 }
 
