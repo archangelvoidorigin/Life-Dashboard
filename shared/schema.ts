@@ -10,9 +10,11 @@ export const tasks = pgTable("tasks", {
   title: text("title").notNull(),
   description: text("description"),
   isCompleted: boolean("is_completed").default(false),
-  type: text("type").notNull(), // 'daily' or 'goal'
-  priority: text("priority").default("medium"), // 'low', 'medium', 'high'
+  type: text("type").notNull(), // 'daily', 'monthly', 'yearly'
+  priority: text("priority").default("medium"), // 'urgent', 'high', 'medium', 'low', 'backlog'
+  startDate: timestamp("start_date"),
   dueDate: timestamp("due_date"),
+  completedAt: timestamp("completed_at"),
   order: integer("order").default(0),
   userId: text("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -22,8 +24,11 @@ export const notes = pgTable("notes", {
   id: serial("id").primaryKey(),
   title: text("title").notNull(),
   content: text("content").notNull(),
-  type: text("type").notNull(), // 'general' or 'learning'
+  type: text("type").notNull(), // 'general', 'learning', 'project'
   tags: text("tags").array(),
+  startDate: timestamp("start_date"),
+  dueDate: timestamp("due_date"),
+  completedAt: timestamp("completed_at"),
   order: integer("order").default(0),
   userId: text("user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
@@ -31,7 +36,8 @@ export const notes = pgTable("notes", {
 
 export const userPreferences = pgTable("user_preferences", {
   userId: text("user_id").primaryKey(),
-  visibleTabs: text("visible_tabs").array().default(['home', 'tasks', 'notes', 'learning']),
+  visibleTabs: text("visible_tabs").array().default(['home', 'tasks', 'notes', 'learning', 'calendar']),
+  theme: text("theme").default("universe"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
@@ -61,6 +67,6 @@ export type CreateTaskRequest = InsertTask;
 export type UpdateTaskRequest = Partial<InsertTask>;
 export type CreateNoteRequest = InsertNote;
 export type UpdateNoteRequest = Partial<InsertNote>;
-export type UpdateUserPreferencesRequest = { visibleTabs: string[] };
+export type UpdateUserPreferencesRequest = { visibleTabs?: string[]; theme?: string };
 
 export type ReorderRequest = { id: number; order: number }[];
